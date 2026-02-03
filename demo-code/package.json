@@ -1,0 +1,28 @@
+{
+  "name": "demo-code",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "packageManager": "pnpm@10.28.2",
+  "dependencies": {
+    "bullmq": "^5.67.2",
+    "effect": "^3.19.15",
+    "effect-smol": "https://pkg.pr.new/Effect-TS/effect-smol/effect@48538de",
+    "redis": "^5.10.0",
+    "ulid": "^3.0.2"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.0.18",
+    "@vitest/ui": "^4.0.18",
+    "testcontainers": "^11.11.0",
+    "twoslash": "^0.3.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.18"
+  }
+}
