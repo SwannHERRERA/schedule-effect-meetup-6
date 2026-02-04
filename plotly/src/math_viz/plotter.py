@@ -363,3 +363,295 @@ def save_individual_plots(
         print(f"✓ Saved: {filename}")
     
     return saved_files
+
+
+def create_sequential_plot(
+    func_sequence: list[tuple[str, float]],
+    n: int = 20,
+    connected: bool = False,
+    max_y: float | None = None,
+) -> go.Figure:
+    """Create a sequential plot where different functions occupy different x ranges.
+    
+    Args:
+        func_sequence: List of (function_name, x_range_end) tuples
+                      e.g., [("fibonacci", 4.0), ("linear", 10.0)]
+                      means fibonacci from 0-4, then linear from 4-10
+        n: Number of points per function segment
+        connected: If True, connect points with lines
+        max_y: Maximum y value (None for auto-scale)
+        
+    Returns:
+        Plotly Figure object with sequential functions
+    """
+    # Color mapping
+    colors = {
+        "fibonacci": CATPPUCCIN_MOCHA["mauve"],
+        "exponential": CATPPUCCIN_MOCHA["peach"],
+        "linear": CATPPUCCIN_MOCHA["teal"],
+    }
+    
+    mode = "lines+markers" if connected else "markers"
+    
+    fig = go.Figure()
+    
+    x_start = 0.0
+    y_offset = 0.0
+    
+    for func_name, x_end in func_sequence:
+        x_range = x_end - x_start
+        
+        if func_name == "fibonacci":
+            # Generate fibonacci values and scale x to the range
+            _, y_vals = fibonacci(n, max_x=x_range)
+            x_vals = np.linspace(x_start, x_end, n)
+            name = "Fibonacci"
+        elif func_name == "exponential":
+            # Generate exponential and shift x
+            x_norm, y_vals = exponential(n, max_x=x_range)
+            x_vals = x_norm + x_start
+            name = "Exponential"
+        elif func_name == "linear":
+            # Generate linear for this range
+            x_vals = np.linspace(x_start, x_end, n)
+            # Linear starts from 0, so we add y_offset to continue from previous end
+            y_vals = (x_vals - x_start) + y_offset
+            name = "Linear"
+        else:
+            continue
+        
+        # Shift y values to continue from where the previous function ended
+        y_vals = y_vals + y_offset
+        
+        # Add trace for this segment
+        fig.add_trace(
+            go.Scatter(
+                x=x_vals,
+                y=y_vals,
+                mode=mode,
+                name=name,
+                marker=dict(
+                    color=colors[func_name],
+                    size=12,
+                    line=dict(width=1, color=CATPPUCCIN_MOCHA["base"]),
+                ),
+                line=dict(width=2, color=colors[func_name]) if connected else None,
+            )
+        )
+        
+        # Update offsets for next segment
+        x_start = x_end
+        y_offset = float(y_vals[-1])  # Continue from the last y value
+    
+    # Create title from sequence
+    title_parts = [f"{name.title()} (0-{end})" for name, end in func_sequence]
+    title = " → ".join(title_parts)
+    
+    # Layout
+    fig.update_layout(
+        title=dict(
+            text=title,
+            font=dict(color=CATPPUCCIN_MOCHA["text"], size=16),
+            x=0.5,
+        ),
+        paper_bgcolor=CATPPUCCIN_MOCHA["base"],
+        plot_bgcolor=CATPPUCCIN_MOCHA["mantle"],
+        font=dict(color=CATPPUCCIN_MOCHA["text"], family="Arial, sans-serif"),
+        showlegend=True,
+        legend=dict(
+            bgcolor=CATPPUCCIN_MOCHA["surface0"],
+            bordercolor=CATPPUCCIN_MOCHA["overlay0"],
+            borderwidth=1,
+            font=dict(color=CATPPUCCIN_MOCHA["text"]),
+        ),
+        width=600,
+        height=600,
+        margin=dict(l=60, r=40, t=80, b=60),
+    )
+    
+    # Axes
+    fig.update_xaxes(
+        showgrid=False,
+        linecolor=CATPPUCCIN_MOCHA["overlay0"],
+        tickfont=dict(color=CATPPUCCIN_MOCHA["subtext1"]),
+        title_font=dict(color=CATPPUCCIN_MOCHA["subtext0"]),
+        range=[0, func_sequence[-1][1]],
+    )
+    
+    # Auto-scale y-axis or use provided max_y
+    if max_y is None:
+        fig.update_yaxes(
+            showgrid=False,
+            linecolor=CATPPUCCIN_MOCHA["overlay0"],
+            tickfont=dict(color=CATPPUCCIN_MOCHA["subtext1"]),
+            title_font=dict(color=CATPPUCCIN_MOCHA["subtext0"]),
+        )
+    else:
+        fig.update_yaxes(
+            showgrid=False,
+            linecolor=CATPPUCCIN_MOCHA["overlay0"],
+            tickfont=dict(color=CATPPUCCIN_MOCHA["subtext1"]),
+            title_font=dict(color=CATPPUCCIN_MOCHA["subtext0"]),
+            range=[0, max_y],
+        )
+
+    return fig
+
+
+def create_combined_plot(
+    func_names: list[str],
+    n: int = 20,
+    connected: bool = False,
+    max_x: float = 10.0,
+    max_y: float = 100.0,
+    layout: str = "overlay",
+) -> go.Figure:
+    """Create a combined plot with multiple functions.
+    
+    Args:
+        func_names: List of function names to combine
+        n: Number of points to generate
+        connected: If True, connect points with lines
+        max_x: Maximum x value
+        max_y: Maximum y value
+        layout: 'overlay' for merged on same plot, 'vertical' for stacked subplots
+        
+    Returns:
+        Plotly Figure object
+    """
+    # Color mapping
+    colors = {
+        "fibonacci": CATPPUCCIN_MOCHA["mauve"],
+        "exponential": CATPPUCCIN_MOCHA["peach"],
+        "linear": CATPPUCCIN_MOCHA["teal"],
+    }
+    
+    mode = "lines+markers" if connected else "markers"
+    
+    if layout == "overlay":
+        # All functions on same plot
+        fig = go.Figure()
+        
+        for func_name in func_names:
+            if func_name == "fibonacci":
+                x, y = fibonacci(n, max_x=max_x)
+                name = "Fibonacci"
+            elif func_name == "exponential":
+                x, y = exponential(n, max_x=max_x)
+                name = "Exponential"
+            elif func_name == "linear":
+                x, y = linear(n, slope=1.0, intercept=0.0, max_x=max_x)
+                name = "Linear"
+            else:
+                continue
+            
+            fig.add_trace(
+                go.Scatter(
+                    x=x,
+                    y=y,
+                    mode=mode,
+                    name=name,
+                    marker=dict(
+                        color=colors[func_name],
+                        size=12,
+                        line=dict(width=1, color=CATPPUCCIN_MOCHA["base"]),
+                    ),
+                    line=dict(width=2, color=colors[func_name]) if connected else None,
+                )
+            )
+        
+        # Layout for overlay
+        fig.update_layout(
+            title=dict(
+                text=" + ".join([name.title() for name in func_names]),
+                font=dict(color=CATPPUCCIN_MOCHA["text"], size=20),
+                x=0.5,
+            ),
+            paper_bgcolor=CATPPUCCIN_MOCHA["base"],
+            plot_bgcolor=CATPPUCCIN_MOCHA["mantle"],
+            font=dict(color=CATPPUCCIN_MOCHA["text"], family="Arial, sans-serif"),
+            showlegend=True,
+            legend=dict(
+                bgcolor=CATPPUCCIN_MOCHA["surface0"],
+                bordercolor=CATPPUCCIN_MOCHA["overlay0"],
+                borderwidth=1,
+                font=dict(color=CATPPUCCIN_MOCHA["text"]),
+            ),
+            width=600,
+            height=600,
+            margin=dict(l=60, r=40, t=60, b=60),
+        )
+        
+    else:  # vertical layout
+        # Stacked subplots
+        fig = make_subplots(
+            rows=len(func_names),
+            cols=1,
+            subplot_titles=[f"{name.title()}" for name in func_names],
+            vertical_spacing=0.1,
+        )
+        
+        for idx, func_name in enumerate(func_names, 1):
+            if func_name == "fibonacci":
+                x, y = fibonacci(n, max_x=max_x)
+            elif func_name == "exponential":
+                x, y = exponential(n, max_x=max_x)
+            elif func_name == "linear":
+                x, y = linear(n, slope=1.0, intercept=0.0, max_x=max_x)
+            else:
+                continue
+            
+            fig.add_trace(
+                go.Scatter(
+                    x=x,
+                    y=y,
+                    mode=mode,
+                    marker=dict(
+                        color=colors[func_name],
+                        size=10,
+                        line=dict(width=1, color=CATPPUCCIN_MOCHA["base"]),
+                    ),
+                    line=dict(width=2, color=colors[func_name]) if connected else None,
+                ),
+                row=idx,
+                col=1,
+            )
+        
+        # Layout for vertical
+        fig.update_layout(
+            title=dict(
+                text=" + ".join([name.title() for name in func_names]),
+                font=dict(color=CATPPUCCIN_MOCHA["text"], size=20),
+                x=0.5,
+            ),
+            paper_bgcolor=CATPPUCCIN_MOCHA["base"],
+            plot_bgcolor=CATPPUCCIN_MOCHA["mantle"],
+            font=dict(color=CATPPUCCIN_MOCHA["text"], family="Arial, sans-serif"),
+            showlegend=False,
+            width=600,
+            height=600 * len(func_names),
+            margin=dict(l=60, r=40, t=80, b=60),
+        )
+        
+        # Update subplot titles color
+        for annotation in fig["layout"]["annotations"]:
+            annotation["font"]["color"] = CATPPUCCIN_MOCHA["text"]
+    
+    # Common axis settings
+    fig.update_xaxes(
+        showgrid=False,
+        linecolor=CATPPUCCIN_MOCHA["overlay0"],
+        tickfont=dict(color=CATPPUCCIN_MOCHA["subtext1"]),
+        title_font=dict(color=CATPPUCCIN_MOCHA["subtext0"]),
+        range=[0, max_x],
+    )
+    
+    fig.update_yaxes(
+        showgrid=False,
+        linecolor=CATPPUCCIN_MOCHA["overlay0"],
+        tickfont=dict(color=CATPPUCCIN_MOCHA["subtext1"]),
+        title_font=dict(color=CATPPUCCIN_MOCHA["subtext0"]),
+        range=[0, max_y],
+    )
+    
+    return fig

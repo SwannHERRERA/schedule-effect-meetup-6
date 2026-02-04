@@ -4,7 +4,7 @@
 import argparse
 import sys
 
-from math_viz.plotter import create_plots, save_individual_plots, save_plot
+from math_viz.plotter import create_combined_plot, create_plots, create_sequential_plot, save_individual_plots, save_plot
 
 
 def main():
@@ -76,6 +76,25 @@ def main():
         default=100.0,
         help="Maximum y value for plots (default: 100.0)",
     )
+    parser.add_argument(
+        "--combine",
+        nargs="+",
+        choices=["fibonacci", "exponential", "linear"],
+        help="Combine specific functions (e.g., --combine fibonacci linear)",
+    )
+    parser.add_argument(
+        "--combine-layout",
+        type=str,
+        default="overlay",
+        choices=["overlay", "vertical"],
+        help="Layout for combined functions: 'overlay' (merged) or 'vertical' (stacked)",
+    )
+    parser.add_argument(
+        "--sequential",
+        nargs="+",
+        metavar="FUNC:RANGE",
+        help="Sequential functions with ranges (e.g., --sequential fibonacci:4 linear:10)",
+    )
 
     args = parser.parse_args()
 
@@ -101,7 +120,52 @@ def main():
     print(f"Functions: Fibonacci={show_fibonacci}, Exponential={show_exponential}, Linear={show_linear}")
 
     try:
-        if args.save_images:
+        if args.sequential:
+            # Parse sequential function definitions
+            func_sequence = []
+            for item in args.sequential:
+                if ":" in item:
+                    func_name, range_end = item.split(":")
+                    func_sequence.append((func_name, float(range_end)))
+                else:
+                    print(f"Error: Invalid format '{item}'. Use FUNC:RANGE (e.g., fibonacci:4)", file=sys.stderr)
+                    sys.exit(1)
+            
+            print(f"\nCreating sequential plot: {func_sequence}")
+            
+            fig = create_sequential_plot(
+                func_sequence=func_sequence,
+                n=args.points,
+                connected=args.connected,
+                max_y=None,  # Auto-scale y-axis for sequential plots
+            )
+            
+            # Save as image
+            func_names = "_".join([name for name, _ in func_sequence])
+            output_file = f"sequential_{func_names}.png"
+            fig.write_image(output_file, scale=2)
+            print(f"✓ Sequential plot saved to: {output_file}")
+            
+        elif args.combine:
+            # Create combined plot with specific functions
+            print(f"\nCombining functions: {', '.join(args.combine)}")
+            print(f"Layout: {args.combine_layout}")
+            
+            fig = create_combined_plot(
+                func_names=args.combine,
+                n=args.points,
+                connected=args.connected,
+                max_x=args.max_x,
+                max_y=args.max_y,
+                layout=args.combine_layout,
+            )
+            
+            # Save as image
+            output_file = f"combined_{'_'.join(args.combine)}.png"
+            fig.write_image(output_file, scale=2)
+            print(f"✓ Combined plot saved to: {output_file}")
+            
+        elif args.save_images:
             # Save individual square images
             print("\nSaving individual function images...")
             saved_files = save_individual_plots(

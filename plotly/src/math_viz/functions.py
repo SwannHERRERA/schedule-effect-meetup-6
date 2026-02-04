@@ -3,7 +3,7 @@
 import numpy as np
 
 
-def fibonacci(n: int = 20, max_x: float = 10.0) -> tuple[np.ndarray, np.ndarray]:
+def fibonacci(n: int = 10, max_x: float = 10.0) -> tuple[np.ndarray, np.ndarray]:
     """Generate Fibonacci sequence.
     
     Args:
@@ -29,7 +29,7 @@ def fibonacci(n: int = 20, max_x: float = 10.0) -> tuple[np.ndarray, np.ndarray]
     return indices, np.array(fib_sequence, dtype=object)
 
 
-def exponential(n: int = 20, max_x: float = 10.0) -> tuple[np.ndarray, np.ndarray]:
+def exponential(n: int = 10, max_x: float = 10.0) -> tuple[np.ndarray, np.ndarray]:
     """Generate exponential function values.
     
     Args:
@@ -44,7 +44,7 @@ def exponential(n: int = 20, max_x: float = 10.0) -> tuple[np.ndarray, np.ndarra
     return x, y
 
 
-def linear(n: int = 20, slope: float = 1.0, intercept: float = 0.0, max_x: float = 10.0) -> tuple[np.ndarray, np.ndarray]:
+def linear(n: int = 10, slope: float = 1.0, intercept: float = 0.0, max_x: float = 10.0) -> tuple[np.ndarray, np.ndarray]:
     """Generate linear function values.
     
     Args:

@@ -20,11 +20,7 @@
 | **Requirements** | `R` (environment) | `Env` (environment) |
 | **Error** | N/A (in step effect) | `Error` (explicit in type) |
 
-<v-click>
-
 **Key Change:** Effect-smol adds explicit `Error` type parameter to the Schedule itself, making error handling more transparent.
-
-</v-click>
 
 ---
 
