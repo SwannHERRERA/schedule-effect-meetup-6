@@ -5,7 +5,8 @@
   "scripts": {
     "build": "slidev build",
     "dev": "slidev --open",
-    "export": "slidev export"
+    "dev:pdf": "slidev --open",
+    "export": "slidev export slides-pdf.md"
   },
   "dependencies": {
     "@slidev/cli": "^52.11.3",
@@ -13,5 +14,8 @@
     "@slidev/theme-seriph": "latest",
     "effect": "^3.19.15",
     "vue": "^3.5.26"
+  },
+  "devDependencies": {
+    "playwright-chromium": "^1.58.1"
   }
 }
